@@ -16,13 +16,16 @@
 | **Sunburst** | Rings from environment → service → resource. Click to zoom in, click the centre to zoom out, hover to trace a segment's path |
 | **Treemap** | Two nested levels, squarified so areas compare at a glance; unattached resources get a dashed outline |
 | **List** | Expandable table with share bars; filter by name or SKU |
-| **Group by** | Environment, Service, Project (Scaleway), Account (AWS) or Region — the same money, cut differently |
+| **Group by** | Environment, Service, Project, Account (AWS) or Region — the same money, cut differently |
 | **Allocation** | Scaleway invoice lines are split across the resources that caused them (nodes, volumes, IPs, databases…) using live inventory. AWS costs are placed by an environment cost allocation tag, falling back to linked account names |
 | **Insights** | Unattached resources, non-production compute running 24/7, managed Redis outside prod, Edge Services plans, idle Elastic IPs, gp2 volumes, NAT Gateways, egress… click one to highlight it in the chart |
 | **Inspector** | Cost, share, change vs. last month, largest children, allocation rule and SKUs |
-| **Numbers** | Month to date, fair comparison with the same point last month, end-of-month forecast, budget gauge, 1–12 month trend |
+| **Numbers** | Month to date, fair comparison with the same point last month, end-of-month forecast at the recent daily pace, daily chart, budget gauge, 1–12 month trend |
+| **Side projects** | Group Vercel, Railway, Supabase, OpenAI… projects into your own projects by keyword or by hand; each gets a total, forecast and budget across providers |
+| **Alerts** | Notifications when a budget crosses a threshold, a forecast runs over budget, or a day costs far more than usual |
+| **Currency** | Show everything in one currency, converted at the ECB daily rates |
 | **Accounts** | Several accounts and providers in one sidebar, plus an Overview across all of them |
-| **Menu bar** | Month-to-date total, per-account forecast, budget overruns in red |
+| **Menu bar** | Month to date, forecast, today, yesterday or share of budget used — for everything, one account or one project; budget overruns in red |
 | **Export** | CSV per view, raw invoice lines, full JSON report, or a pasteable summary |
 | **Private** | Secrets stay in the Keychain or your existing `~/.config/scw/config.yaml` / `~/.aws/credentials`; reports are cached locally for instant, offline launch |
 
@@ -32,6 +35,12 @@
 | --- | --- |
 | Scaleway | ✅ Billing API + inventory allocation. Imports CLI profiles in one click |
 | AWS | ✅ Cost Explorer: environment, service → usage type, linked account and region views. Imports CLI profiles that hold access keys |
+| OpenAI | ✅ Costs API by project → model and line item, with daily costs |
+| Vercel | ✅ FOCUS billing charges by project, service and region |
+| Cloudflare | ✅ Billable usage by zone and service; subscriptions entered by hand |
+| Railway | ≈ Estimate from usage at list prices, by project, service and environment |
+| Supabase | ≈ Estimate of plan and compute add-ons, current month only |
+| Upstash | ✅ Redis billing per database, current month only |
 | Demo | ✅ A fictional company, to try the app without credentials |
 | Azure, Google Cloud | Listed as *coming soon* — see [Adding a provider](#adding-a-provider) |
 
@@ -81,6 +90,19 @@ Environments come from, in order:
 
 Untagged costs in an account whose name matches nothing land in *Unallocated*.
 
+### Side-project platforms
+
+| Provider | Credentials | Notes |
+| --- | --- | --- |
+| OpenAI | An **admin key** (`sk-admin-…`) from Organization settings → Admin keys | Project API keys cannot read costs |
+| Vercel | An access token scoped to the team, and the team ID | Billing data needs a paid team |
+| Cloudflare | An API token with **Account → Billing → Read**, and the account ID | The API returns metered usage only: enter plan subscriptions (Workers Paid, Pro…) under *Monthly plans* |
+| Railway | An account token, or a workspace token and its ID | Usage priced at list rates, minus the plan's included usage. Rates are in Settings → Pricing |
+| Supabase | A personal access token | No billing API: the plan plus compute and other add-ons, minus the compute credit. Usage overages are not included. Rates are in Settings → Pricing |
+| Upstash | The account email and a Management API key | Redis only; the API reports the current month |
+
+Reports marked *estimate* are computed by the app, not read from an invoice.
+
 AWS bills **USD 0.01 per Cost Explorer request**. A refresh fetches every loaded month at once in 4 requests, or 6 with an environment tag; *Test Connection* makes one. Cost Explorer data only updates a few times a day, so automatic refreshes of AWS accounts happen at most every 6 hours (about USD 5–7 a month per account if the app runs all day; *Every day* is about USD 1.20–1.80). Manual refreshes are not limited.
 
 CLI profiles are read from `~/.aws/credentials` and `~/.aws/config` (or `AWS_SHARED_CREDENTIALS_FILE` / `AWS_CONFIG_FILE`) on every refresh. Only profiles holding access keys are supported; for SSO or role profiles, use an IAM user key with the policy above.
@@ -94,7 +116,12 @@ Sources/
     Providers/              CloudProvider protocol, ProviderKind metadata, ProviderFactory
       Scaleway/             REST client, CLI config reader, inventory fetch, allocation rules
       AWS/                  SigV4 signer, Cost Explorer client, CLI profile reader, attribution
+      OpenAI/ Vercel/ Cloudflare/ Railway/ Supabase/ Upstash/
+      Usage/                usage charges → report views shared by the platforms above
       Demo/                 deterministic fake data
+    Alerts/                 budget, forecast and daily spike rules
+    Projects/               side projects rolled up across providers
+    Currency/               ECB exchange rates
     Layout/                 sunburst partition and squarified treemap geometry (pure, tested)
     Export/                 CSV / JSON
   CloudCostMap/             the macOS app
