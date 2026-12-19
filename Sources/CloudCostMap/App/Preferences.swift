@@ -16,6 +16,22 @@ enum ChartStyle: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the menu bar shows next to its icon.
+enum MenuBarValue: String, CaseIterable, Identifiable {
+    case monthToDate, forecast, today, yesterday, budget
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .monthToDate: "Month to date"
+        case .forecast: "Forecast for the month"
+        case .today: "Today so far"
+        case .yesterday: "Yesterday"
+        case .budget: "Share of budget used"
+        }
+    }
+}
+
 /// User settings, persisted in UserDefaults as they change.
 @MainActor @Observable
 final class Preferences {
@@ -31,12 +47,26 @@ final class Preferences {
     var environments: EnvironmentClassifier {
         didSet { defaults.set(try? JSONEncoder().encode(environments), forKey: "environments") }
     }
+    /// Every amount is converted to it; budgets are typed in it.
+    var displayCurrency: String { didSet { defaults.set(displayCurrency, forKey: "displayCurrency") } }
+    /// Days of recent spend the forecast follows; 0 uses the whole month so far.
+    var forecastPaceDays: Int { didSet { defaults.set(forecastPaceDays, forKey: "forecastPaceDays") } }
+    var menuBarValue: MenuBarValue { didSet { defaults.set(menuBarValue.rawValue, forKey: "menuBarValue") } }
+    /// What the menu bar value covers: "all", "account:<uuid>" or "project:<id>".
+    var menuBarScope: String { didSet { defaults.set(menuBarScope, forKey: "menuBarScope") } }
+    /// Rows of the menu bar window: side projects instead of accounts.
+    var menuBarListsProjects: Bool { didSet { defaults.set(menuBarListsProjects, forKey: "menuBarListsProjects") } }
+    var alertsEnabled: Bool { didSet { defaults.set(alertsEnabled, forKey: "alertsEnabled") } }
+    var alertRules: AlertRules { didSet { defaults.set(try? JSONEncoder().encode(alertRules), forKey: "alertRules") } }
+    var pricing: ProviderPricing { didSet { defaults.set(try? JSONEncoder().encode(pricing), forKey: "pricing") } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         defaults.register(defaults: [
             "monthsToLoad": 6, "refreshIntervalHours": 6, "showsMenuBarExtra": true, "sunburstRings": 3,
             "chartStyle": ChartStyle.sunburst.rawValue, "viewID": CostView.environment,
+            "displayCurrency": Locale.current.currency?.identifier ?? "USD", "forecastPaceDays": 7,
+            "menuBarValue": MenuBarValue.monthToDate.rawValue, "menuBarScope": "all",
         ])
         monthsToLoad = defaults.integer(forKey: "monthsToLoad")
         refreshIntervalHours = defaults.integer(forKey: "refreshIntervalHours")
@@ -46,5 +76,13 @@ final class Preferences {
         viewID = defaults.string(forKey: "viewID") ?? CostView.environment
         environments = defaults.data(forKey: "environments")
             .flatMap { try? JSONDecoder().decode(EnvironmentClassifier.self, from: $0) } ?? .default
+        displayCurrency = defaults.string(forKey: "displayCurrency") ?? "USD"
+        forecastPaceDays = defaults.integer(forKey: "forecastPaceDays")
+        menuBarValue = MenuBarValue(rawValue: defaults.string(forKey: "menuBarValue") ?? "") ?? .monthToDate
+        menuBarScope = defaults.string(forKey: "menuBarScope") ?? "all"
+        menuBarListsProjects = defaults.bool(forKey: "menuBarListsProjects")
+        alertsEnabled = defaults.bool(forKey: "alertsEnabled")
+        alertRules = defaults.data(forKey: "alertRules").flatMap { try? JSONDecoder().decode(AlertRules.self, from: $0) } ?? AlertRules()
+        pricing = defaults.data(forKey: "pricing").flatMap { try? JSONDecoder().decode(ProviderPricing.self, from: $0) } ?? .default
     }
 }

@@ -10,6 +10,8 @@ struct SidebarView: View {
         List(selection: $model.selection) {
             Label("Overview", systemImage: "chart.bar.doc.horizontal")
                 .tag(SidebarItem.overview)
+            Label("Projects", systemImage: "folder")
+                .tag(SidebarItem.projects)
 
             Section("Accounts") {
                 ForEach(model.accounts) { account in
@@ -82,7 +84,7 @@ struct AccountRow: View {
         case .loading(let message): Text(message)
         case .failed: Label("Refresh failed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .idle:
-            if let report = model.report(account.id), let forecast = report.forecast() {
+            if let report = model.report(account.id), let forecast = model.forecast(report) {
                 Text("→ \(forecast.money(report.currency, compact: true)) forecast")
             } else {
                 Text(account.provider.shortName)

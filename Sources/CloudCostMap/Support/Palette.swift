@@ -11,6 +11,7 @@ enum Palette {
         "network": Color(hex: "#14B8A6"),
         "storage": Color(hex: "#F59E0B"),
         "baremetal": Color(hex: "#EC4899"),
+        "ai": Color(hex: "#22C55E"),
         "other": Color(hex: "#64748B"),
         "env:prod": Color(hex: "#E11D48"),
         "env:staging": Color(hex: "#F97316"),
@@ -28,6 +29,7 @@ enum Palette {
     static func base(_ key: String?) -> Color {
         guard let key else { return .gray }
         if let c = named[key] { return c }
+        if key.hasPrefix("provider:"), let kind = ProviderKind(rawValue: String(key.dropFirst("provider:".count))) { return provider(kind) }
         let hash = key.unicodeScalars.reduce(UInt32(2166136261)) { ($0 ^ $1.value) &* 16777619 }
         return fallback[Int(hash % UInt32(fallback.count))]
     }

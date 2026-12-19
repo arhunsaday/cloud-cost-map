@@ -17,7 +17,7 @@ struct OverviewView: View {
     private var totals: [(currency: String, billed: Double, forecast: Double)] {
         let reports = model.accounts.compactMap { model.report($0.id) }
         return Dictionary(grouping: reports, by: \.currency).map { currency, rs in
-            (currency, rs.reduce(0) { $0 + $1.billed }, rs.reduce(0) { $0 + ($1.forecast() ?? $1.billed) })
+            (currency, rs.reduce(0) { $0 + $1.billed }, rs.reduce(0) { $0 + (model.forecast($1) ?? $1.billed) })
         }
         .sorted { $0.billed > $1.billed }
     }
@@ -137,7 +137,8 @@ private struct AccountSummaryRow: View {
             ProviderBadge(kind: account.provider, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.name).font(.body.weight(.medium))
-                Text(account.provider.displayName).font(.caption).foregroundStyle(.secondary)
+                Text(account.provider.displayName + (report?.isEstimate == true ? " · estimate" : ""))
+                    .font(.caption).foregroundStyle(.secondary)
             }
             .frame(width: 200, alignment: .leading)
             Chart(history) { r in
@@ -150,17 +151,17 @@ private struct AccountSummaryRow: View {
             .frame(width: 120, height: 30)
             Spacer()
             if let report {
-                if let budget = account.monthlyBudget, budget > 0 {
+                if let budget = model.budget(account) {
                     Gauge(value: min(report.billed / budget, 1)) { EmptyView() }
                         .gaugeStyle(.accessoryCircularCapacity)
-                        .tint((report.forecast() ?? report.billed) > budget ? .red : .accentColor)
+                        .tint((model.forecast(report) ?? report.billed) > budget ? .red : .accentColor)
                         .scaleEffect(0.55)
                         .frame(width: 30, height: 30)
                         .help("\(Int(report.billed / budget * 100))% of \(budget.money(report.currency)) budget")
                 }
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(report.billed.money(report.currency)).font(.body.monospacedDigit().weight(.medium))
-                    if let forecast = report.forecast() {
+                    if let forecast = model.forecast(report) {
                         Text("→ \(forecast.money(report.currency))").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
