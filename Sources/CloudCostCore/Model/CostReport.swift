@@ -12,6 +12,17 @@ public struct CostReport: Codable, Sendable, Identifiable {
     public var gross: Double
     /// Credits and discounts, as a negative amount.
     public var credits: Double
+    /// Recurring charges (plans, seats, subscriptions) billed in full whatever
+    /// the usage, so the forecast does not extrapolate them.
+    public var fixed: Double
+    /// Usage the fixed charges already pay for, such as the USD 5 of usage a
+    /// Railway Hobby plan includes. Only usage beyond it adds to the bill.
+    public var includedUsage: Double
+    /// Usage-based cost per day of the month, for providers that report it.
+    /// It may cover only part of the month (some APIs return the last days only).
+    public var daily: [DailyCost]
+    /// Computed from usage and list prices rather than read from the invoice.
+    public var isEstimate: Bool
     public var lines: [CostLine]
     /// The same money cut along different dimensions. The first one is the default.
     public var views: [CostView]
@@ -29,6 +40,10 @@ public struct CostReport: Codable, Sendable, Identifiable {
         billed: Double,
         gross: Double,
         credits: Double,
+        fixed: Double = 0,
+        includedUsage: Double = 0,
+        daily: [DailyCost] = [],
+        isEstimate: Bool = false,
         lines: [CostLine],
         views: [CostView],
         findings: [Finding] = [],
@@ -41,6 +56,10 @@ public struct CostReport: Codable, Sendable, Identifiable {
         self.billed = billed
         self.gross = gross
         self.credits = credits
+        self.fixed = fixed
+        self.includedUsage = includedUsage
+        self.daily = daily
+        self.isEstimate = isEstimate
         self.lines = lines
         self.views = views
         self.findings = findings
@@ -53,12 +72,79 @@ public struct CostReport: Codable, Sendable, Identifiable {
 
     public var isPartial: Bool { period.isCurrent() }
 
-    /// Straight-line projection of the month's total from what has been billed so far.
-    /// Returns nil for closed months and for the first hours of a month, where it is noise.
-    public func forecast(now: Date = .now) -> Double? {
-        let elapsed = period.elapsedFraction(now)
+    /// Projected total for the month, or nil for closed months and for the
+    /// first hours of a month, where it is noise.
+    ///
+    /// Fixed charges are not extrapolated. Usage grows at the pace of the last
+    /// `paceDays` complete days when the provider reports daily costs, and at
+    /// the month's average pace otherwise (or when `paceDays` is 0).
+    public func forecast(now: Date = .now, paceDays: Int = 0, calendar: Calendar = .current) -> Double? {
+        let elapsed = period.elapsedFraction(now, calendar: calendar)
         guard elapsed < 1, elapsed > 0.03 else { return nil }
-        return billed / elapsed
+        let days = Double(period.dayCount(calendar: calendar))
+        let usage = max(gross - fixed, 0)
+        let today = calendar.component(.day, from: now)
+        let complete = daily.filter { $0.day < today }
+        let rate: Double
+        if paceDays > 0, !complete.isEmpty {
+            // Days without usage are left out of provider feeds: they count as zero.
+            let window = min(paceDays, today - 1)
+            rate = complete.filter { $0.day >= today - window }.reduce(0) { $0 + $1.amount } / Double(window)
+        } else {
+            rate = usage / (elapsed * days)
+        }
+        let remaining = rate * days * (1 - elapsed)
+        if includedUsage > 0 {
+            return billed + max(0, usage + remaining - includedUsage) - max(0, usage - includedUsage)
+        }
+        // Credits that shrink usage so far (discounts, Savings Plans) are assumed to keep doing so.
+        let net = usage > 0 ? max(billed - fixed, 0) / usage : 1
+        return billed + remaining * net
+    }
+
+    /// Usage-based cost of one day, if the provider reported it.
+    public func cost(onDay day: Int) -> Double? {
+        daily.first { $0.day == day }?.amount
+    }
+
+    /// The same report with every amount multiplied by `rate` and labelled `currency`.
+    public func converted(to currency: String, rate: Double) -> CostReport {
+        guard currency != self.currency || rate != 1 else { return self }
+        var r = self
+        r.currency = currency
+        r.billed *= rate
+        r.gross *= rate
+        r.credits *= rate
+        r.fixed *= rate
+        r.includedUsage *= rate
+        r.daily = daily.map { DailyCost(day: $0.day, amount: $0.amount * rate) }
+        r.lines = lines.map { var l = $0; l.amount *= rate; return l }
+        r.views = views.map { var v = $0; v.root = v.root.scaled(by: rate); return v }
+        r.findings = findings.map { var f = $0; f.amount *= rate; return f }
+        return r
+    }
+}
+
+/// Usage-based cost of one day of a billing period.
+public struct DailyCost: Codable, Sendable, Hashable {
+    /// Day of the month, 1-based.
+    public var day: Int
+    public var amount: Double
+
+    public init(day: Int, amount: Double) {
+        self.day = day
+        self.amount = amount
+    }
+}
+
+/// An amount in a currency, for values the user types (budgets).
+public struct Money: Codable, Sendable, Hashable {
+    public var amount: Double
+    public var currency: String
+
+    public init(_ amount: Double, _ currency: String) {
+        self.amount = amount
+        self.currency = currency
     }
 }
 
