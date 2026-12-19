@@ -69,7 +69,8 @@ struct ProjectsView: View {
                 Picker("Month", selection: $model.period) {
                     ForEach(model.periods.reversed()) { p in Text(p.title).tag(p) }
                 }
-                .fixedSize()
+                .pickerStyle(.menu)
+                .frame(minWidth: 160)
             }
             ToolbarItem(placement: .primaryAction) {
                 Button { editing = SideProject(name: "") } label: { Label("New Project", systemImage: "plus") }
