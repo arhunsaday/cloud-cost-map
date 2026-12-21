@@ -103,7 +103,7 @@ Untagged costs in an account whose name matches nothing land in *Unallocated*.
 | Supabase | A personal access token | No billing API: the plan plus compute and other add-ons, minus the compute credit. Usage overages are not included. Rates are in Settings → Pricing |
 | Upstash | The account email and a Management API key | Redis only; the API reports the current month |
 | Neon | An API key, and the organization ID with an organization key | The consumption API needs a paid plan (Launch and up). Usage priced at list rates, after the free 500 GB of transfer and the included branches. Functions, AI Gateway and object storage are left out. Rates are in Settings → Pricing |
-| Fly.io | The output of `fly auth token`, and the organization slug (default `personal`) | Usage before credits. The API keeps the current month and the 3 before |
+| Fly.io | A token from `fly tokens create readonly` (or `fly tokens create org` if it can't read billing), and the organization slug (default `personal`). Tokens from `fly auth token` (`fo1_…`) are refused | Usage before credits. The API keeps the current month and the 3 before |
 
 Reports marked *estimate* are computed by the app, not read from an invoice.
 

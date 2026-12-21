@@ -220,8 +220,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
             ]
         case .fly:
             [
-                CredentialField(key: "token", label: "Access token", placeholder: "", isSecret: true,
-                                help: "The output of fly auth token, or another token that can read the organization’s billing."),
+                CredentialField(key: "token", label: "Access token", placeholder: "FlyV1 fm2_…", isSecret: true,
+                                help: "From fly tokens create readonly, or fly tokens create org if it can’t read billing. Tokens from fly auth token (fo1_…) are refused."),
                 CredentialField(key: "organization", label: "Organization", placeholder: "personal", isSecret: false,
                                 help: "The organization slug from fly orgs list. Leave empty for your personal organization.", isOptional: true),
             ]
