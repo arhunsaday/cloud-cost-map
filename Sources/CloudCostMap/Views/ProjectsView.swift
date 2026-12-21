@@ -216,6 +216,7 @@ struct ProjectEditor: View {
     @State private var name = ""
     @State private var keywords = ""
     @State private var budget = ""
+    @State private var accounts: Set<UUID> = []
 
     var body: some View {
         let isNew = !model.projects.contains { $0.id == project.id }
@@ -231,6 +232,17 @@ struct ProjectEditor: View {
                     Text(matchSummary).font(.caption).foregroundStyle(.secondary)
                 }
                 TextField("Monthly budget (\(model.displayCurrency))", text: $budget, prompt: Text("Optional"))
+                Section("Whole accounts") {
+                    ForEach(model.accounts) { account in
+                        Toggle(isOn: Binding(get: { accounts.contains(account.id) },
+                                             set: { if $0 { accounts.insert(account.id) } else { accounts.remove(account.id) } })) {
+                            HStack(spacing: 8) {
+                                ProviderBadge(kind: account.provider, size: 18)
+                                Text(account.name)
+                            }
+                        }
+                    }
+                }
             }
             .formStyle(.grouped)
             Divider()
@@ -248,6 +260,7 @@ struct ProjectEditor: View {
             name = project.name
             keywords = project.keywords.joined(separator: ", ")
             budget = project.monthlyBudget.map { String(Int($0.amount)) } ?? ""
+            accounts = Set(model.accounts.map(\.id).filter { project.items.contains($0.uuidString) })
         }
     }
 
@@ -257,6 +270,8 @@ struct ProjectEditor: View {
         p.keywords = keywords.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         p.monthlyBudget = Double(budget.replacingOccurrences(of: ",", with: ".").filter { $0.isNumber || $0 == "." })
             .map { Money($0, model.displayCurrency) }
+        let accountKeys = Set(model.accounts.map(\.id.uuidString))
+        p.items = p.items.filter { !accountKeys.contains($0) } + accounts.map(\.uuidString).sorted()
         return p
     }
 

@@ -14,6 +14,7 @@ struct AccountEditor: View {
     @State private var useCLIProfile = true
     @State private var profileName = ""
     @State private var budget = ""
+    @State private var countsInTotals = true
     @State private var test: TestState = .idle
     @State private var saveError: String?
 
@@ -110,6 +111,7 @@ struct AccountEditor: View {
 
                 Section {
                     TextField("Monthly budget (\(model.displayCurrency))", text: $budget, prompt: Text("Optional"))
+                    Toggle("Count in totals", isOn: $countsInTotals)
                 } footer: {
                     Text("Shown as a gauge, with a warning when the forecast goes over.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -266,6 +268,7 @@ struct AccountEditor: View {
         name = existing.name
         settings = existing.settings
         budget = model.budget(existing).map { String(Int($0.rounded())) } ?? ""
+        countsInTotals = existing.countsInTotals
         switch existing.credentialSource {
         case .scalewayProfile(let p), .awsProfile(let p):
             useCLIProfile = true
@@ -282,6 +285,7 @@ struct AccountEditor: View {
         account.provider = provider
         account.monthlyBudget = Double(budget.replacingOccurrences(of: ",", with: ".").filter { $0.isNumber || $0 == "." })
         account.budgetCurrency = model.displayCurrency
+        account.isExcludedFromTotals = countsInTotals ? nil : true
         if provider == .demo {
             account.credentialSource = .none
         } else if usesCLIProfile {

@@ -9,6 +9,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
     case railway
     case supabase
     case upstash
+    case neon
+    case fly
     case azure
     case gcp
     case demo
@@ -25,6 +27,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .railway: "Railway"
         case .supabase: "Supabase"
         case .upstash: "Upstash"
+        case .neon: "Neon"
+        case .fly: "Fly.io"
         case .azure: "Microsoft Azure"
         case .gcp: "Google Cloud"
         case .demo: "Demo data"
@@ -41,6 +45,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .railway: "Railway"
         case .supabase: "Supabase"
         case .upstash: "Upstash"
+        case .neon: "Neon"
+        case .fly: "Fly.io"
         case .azure: "Azure"
         case .gcp: "GCP"
         case .demo: "Demo"
@@ -57,6 +63,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .railway: "tram.fill"
         case .supabase: "bolt.fill"
         case .upstash: "arrow.up.forward.circle.fill"
+        case .neon: "cylinder.fill"
+        case .fly: "paperplane.fill"
         case .azure: "triangle.fill"
         case .gcp: "hexagon.fill"
         case .demo: "sparkles"
@@ -74,6 +82,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .railway: "#853BCE"
         case .supabase: "#3ECF8E"
         case .upstash: "#059669"
+        case .neon: "#34D59A"
+        case .fly: "#24175B"
         case .azure: "#0078D4"
         case .gcp: "#4285F4"
         case .demo: "#14B8A6"
@@ -83,7 +93,7 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
     /// Whether a working implementation exists. Others are listed as coming soon.
     public var isAvailable: Bool {
         switch self {
-        case .scaleway, .aws, .openai, .vercel, .cloudflare, .railway, .supabase, .upstash, .demo: true
+        case .scaleway, .aws, .openai, .vercel, .cloudflare, .railway, .supabase, .upstash, .neon, .fly, .demo: true
         case .azure, .gcp: false
         }
     }
@@ -98,6 +108,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .railway: "Usage per project, service and environment, priced at list rates."
         case .supabase: "Plan and compute add-ons per project, estimated for the running month."
         case .upstash: "This month’s cost of each Redis database, with recent days."
+        case .neon: "Daily usage per Postgres project, priced at list rates. Paid plans only."
+        case .fly: "Usage per app and product, for this month and the 3 before."
         case .azure: "Cost Management queries per subscription."
         case .gcp: "BigQuery billing export."
         case .demo: "A realistic fictional company, to try the app without credentials."
@@ -111,10 +123,14 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         self == .aws ? 6 : 0
     }
 
-    /// Whether the API reports past months. Otherwise only the running month is
-    /// fetched, and past months keep the last report saved during that month.
-    public var reportsHistory: Bool {
-        self != .upstash && self != .supabase
+    /// How many months before the running one the API reports; nil for no limit.
+    /// Older months are not fetched and keep the last report saved during them.
+    public var monthsOfHistory: Int? {
+        switch self {
+        case .upstash, .supabase: 0
+        case .fly: 3
+        default: nil
+        }
     }
 
     /// Whether keys can come from the provider's own CLI configuration.
@@ -193,6 +209,21 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
                                 help: "The email of the Upstash account."),
                 CredentialField(key: "api_key", label: "API key", placeholder: "", isSecret: true,
                                 help: "Console → Account → Management API. A read-only key is enough."),
+            ]
+        case .neon:
+            [
+                CredentialField(key: "api_key", label: "API key", placeholder: "napi_…", isSecret: true,
+                                help: "Account settings → API keys, or an organization API key."),
+                CredentialField(key: "org_id", label: "Organization ID", placeholder: "Optional, org-…", isSecret: false,
+                                help: "Organization settings → General. Needed with an organization key; otherwise leave empty to read every paid organization.",
+                                isOptional: true),
+            ]
+        case .fly:
+            [
+                CredentialField(key: "token", label: "Access token", placeholder: "", isSecret: true,
+                                help: "The output of fly auth token, or another token that can read the organization’s billing."),
+                CredentialField(key: "organization", label: "Organization", placeholder: "personal", isSecret: false,
+                                help: "The organization slug from fly orgs list. Leave empty for your personal organization.", isOptional: true),
             ]
         case .azure:
             [

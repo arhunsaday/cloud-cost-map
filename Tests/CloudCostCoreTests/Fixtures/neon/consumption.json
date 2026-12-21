@@ -1,0 +1,76 @@
+{
+  "names": { "blog-123": "blog", "shop-456": "shop" },
+  "projects": [
+    {
+      "project_id": "blog-123",
+      "periods": [
+        {
+          "period_id": "p1",
+          "period_plan": "launch",
+          "period_start": "2026-11-01T00:00:00Z",
+          "consumption": [
+            {
+              "timeframe_start": "2026-11-01T00:00:00Z",
+              "timeframe_end": "2026-12-01T00:00:00Z",
+              "metrics": [
+                { "metric_name": "compute_unit_seconds", "value": 360000 },
+                { "metric_name": "root_branch_bytes_month", "value": 2000000000 },
+                { "metric_name": "public_network_transfer_bytes", "value": 600000000000 },
+                { "metric_name": "extra_branches_month", "value": 8640 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project_id": "blog-123",
+      "periods": [
+        {
+          "period_id": "p2",
+          "period_plan": "launch",
+          "period_start": "2026-12-01T00:00:00Z",
+          "consumption": [
+            {
+              "timeframe_start": "2026-12-01T00:00:00Z",
+              "timeframe_end": "2026-12-02T00:00:00Z",
+              "metrics": [
+                { "metric_name": "compute_unit_seconds", "value": 7200 },
+                { "metric_name": "public_network_transfer_bytes", "value": 300000000000 }
+              ]
+            },
+            {
+              "timeframe_start": "2026-12-02T00:00:00Z",
+              "timeframe_end": "2026-12-03T00:00:00Z",
+              "metrics": [
+                { "metric_name": "compute_unit_seconds", "value": 3600 },
+                { "metric_name": "public_network_transfer_bytes", "value": 300000000000 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project_id": "shop-456",
+      "periods": [
+        {
+          "period_id": "p3",
+          "period_plan": "scale",
+          "period_start": "2026-12-01T00:00:00Z",
+          "consumption": [
+            {
+              "timeframe_start": "2026-12-01T00:00:00Z",
+              "timeframe_end": "2026-12-02T00:00:00Z",
+              "metrics": [
+                { "metric_name": "compute_unit_seconds", "value": 3600 },
+                { "metric_name": "private_network_transfer_bytes", "value": 10000000000 },
+                { "metric_name": "extra_branches_month", "value": 624 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

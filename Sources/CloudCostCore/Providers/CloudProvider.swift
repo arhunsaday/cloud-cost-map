@@ -10,7 +10,7 @@ public protocol CloudProvider: Sendable {
     /// One report per requested period it can report on. Providers should
     /// fetch shared data (inventory, project names) once for all periods.
     /// Those whose API only knows the running month return that one alone
-    /// (`ProviderKind.reportsHistory` is false).
+    /// (`ProviderKind.monthsOfHistory` says how far back each one goes).
     func fetchReports(for periods: [BillingPeriod], progress: @escaping @Sendable (String) -> Void) async throws -> [CostReport]
 }
 
@@ -70,6 +70,10 @@ public enum ProviderFactory {
             return try SupabaseProvider(account: account, credentials: credentials, options: options)
         case .upstash:
             return try UpstashProvider(account: account, credentials: credentials, options: options)
+        case .neon:
+            return try NeonProvider(account: account, credentials: credentials, options: options)
+        case .fly:
+            return try FlyProvider(account: account, credentials: credentials)
         case .azure, .gcp:
             throw ProviderError.notImplemented(account.provider)
         }

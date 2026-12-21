@@ -15,7 +15,7 @@ struct OverviewView: View {
 
     /// Totals per currency for the selected month: accounts billed in different currencies are never summed.
     private var totals: [(currency: String, billed: Double, forecast: Double)] {
-        let reports = model.accounts.compactMap { model.report($0.id) }
+        let reports = model.accounts.filter(\.countsInTotals).compactMap { model.report($0.id) }
         return Dictionary(grouping: reports, by: \.currency).map { currency, rs in
             (currency, rs.reduce(0) { $0 + $1.billed }, rs.reduce(0) { $0 + (model.forecast($1) ?? $1.billed) })
         }
@@ -103,7 +103,8 @@ struct OverviewView: View {
                 Picker("Month", selection: $model.period) {
                     ForEach(model.periods.reversed()) { p in Text(p.title).tag(p) }
                 }
-                .fixedSize()
+                .pickerStyle(.menu)
+                .frame(minWidth: 160)
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -137,7 +138,8 @@ private struct AccountSummaryRow: View {
             ProviderBadge(kind: account.provider, size: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.name).font(.body.weight(.medium))
-                Text(account.provider.displayName + (report?.isEstimate == true ? " · estimate" : ""))
+                Text(account.provider.displayName + (report?.isEstimate == true ? " · estimate" : "")
+                     + (account.countsInTotals ? "" : " · not in totals"))
                     .font(.caption).foregroundStyle(.secondary)
             }
             .frame(width: 200, alignment: .leading)

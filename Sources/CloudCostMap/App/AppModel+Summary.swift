@@ -39,7 +39,7 @@ extension AppModel {
             case .today, .yesterday: return nil
             }
         }
-        let scoped: [Account] = if case .account(let a) = scope { [a] } else { accounts.filter(\.isEnabled) }
+        let scoped: [Account] = if case .account(let a) = scope { [a] } else { accounts.filter { $0.isEnabled && $0.countsInTotals } }
         let reports = scoped.compactMap { a in report(a.id, current).flatMap { $0.currency == displayCurrency ? (a, $0) : nil } }
         guard !reports.isEmpty else { return nil }
         switch value {

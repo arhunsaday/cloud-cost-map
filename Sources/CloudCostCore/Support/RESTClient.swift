@@ -8,6 +8,11 @@ struct RESTClient: Sendable {
     var session: URLSession = .shared
 
     func data(_ path: String, query: [URLQueryItem] = [], method: String = "GET", body: Data? = nil) async throws -> Data {
+        try await response(path, query: query, method: method, body: body).data
+    }
+
+    /// The body and the response, for APIs that answer more than 200 (202 with Retry-After…).
+    func response(_ path: String, query: [URLQueryItem] = [], method: String = "GET", body: Data? = nil) async throws -> (data: Data, http: HTTPURLResponse) {
         var components = URLComponents(url: path.isEmpty ? baseURL : baseURL.appending(path: path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query }
         var request = URLRequest(url: components.url!)
@@ -22,7 +27,7 @@ struct RESTClient: Sendable {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw ProviderError.invalidResponse("not HTTP") }
         guard (200..<300).contains(http.statusCode) else { throw Self.error(status: http.statusCode, data: data) }
-        return data
+        return (data, http)
     }
 
     func json(_ path: String, query: [URLQueryItem] = []) async throws -> JSONValue {

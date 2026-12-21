@@ -196,3 +196,69 @@ private func expectConsistent(_ r: CostReport, sourceLocation: SourceLocation = 
         #expect(close(finding.amount, 240 * 0.01344))
     }
 }
+
+@Suite struct NeonTests {
+    func report(_ period: BillingPeriod, pricing: NeonPricing = .init()) throws -> CostReport {
+        let data = try json("neon/consumption.json")
+        let names = Dictionary(uniqueKeysWithValues: ["blog-123", "shop-456"].map { ($0, data["names"][$0].string ?? "") })
+        return NeonAttribution(pricing: pricing).report(accountID: UUID(), period: period, projects: data["projects"].array, names: names)
+    }
+
+    @Test func pastMonthPricesUsageBeyondAllowances() throws {
+        let r = try report(november)
+        #expect(r.isEstimate)
+        #expect(r.daily.isEmpty)
+        // 100 CU-h at Launch 10.60 + 2 GB-month 0.70 + 100 GB past the free 500 GB 9.00
+        // + 3 branches past the 9 included for 720 h, at 1.50 per 744 branch-hours 4.354839.
+        #expect(close(r.billed, 24.654_839))
+        #expect(r.findings.contains { $0.title == "Extra branches" && close($0.amount, 4.354_839) })
+        expectConsistent(r)
+    }
+
+    @Test func runningMonthByDayWithTransferAllowanceCrossedOnDayTwo() throws {
+        let r = try report(december)
+        // blog: 2 + 1 CU-h at Launch, 100 GB of transfer past 500 GB on day 2.
+        // shop: 1 CU-h at Scale 0.222, 10 GB private 0.10, 2 extra branches for 24 h 0.096774.
+        #expect(close(r.billed, 9.736_774))
+        #expect(r.daily.count == 2)
+        #expect(close(r.cost(onDay: 1) ?? 0, 0.630_774))
+        #expect(close(r.cost(onDay: 2) ?? 0, 9.106))
+        let projects = try #require(r.view(CostView.project)).root.children.map(\.name)
+        #expect(Set(projects) == ["blog", "shop"])
+        expectConsistent(r)
+    }
+
+    @Test func ratesComeFromSettings() throws {
+        var pricing = NeonPricing()
+        pricing.scaleComputePerCUHour = 1.222
+        #expect(close(try report(december, pricing: pricing).billed, 10.736_774))
+    }
+}
+
+@Suite struct FlyTests {
+    func report() throws -> CostReport {
+        let data = try json("fly/usage.json")
+        return FlyAttribution().report(accountID: UUID(), period: december, apps: data["apps"]["usage"].array,
+                                       services: data["services"]["usage"].array)
+    }
+
+    @Test func appsOneByOneAndOtherServicesOnce() throws {
+        let r = try report()
+        #expect(!r.isEstimate)
+        // blog-web 5.125 + shop-api 3 + Sprites 1.50 + Other 0.50; the apps service is not counted twice.
+        #expect(close(r.billed, 10.125))
+        let project = try #require(r.view(CostView.project)).root
+        #expect(Set(project.children.map(\.name)) == ["blog-web", "shop-api", "Sprites", "Other"])
+        #expect(close(project.find("proj/blog-web")?.cost ?? 0, 5.125))
+        expectConsistent(r)
+    }
+
+    @Test func productsLandInTheirGroups() {
+        #expect(FlyAttribution.group("Machines") == "compute")
+        #expect(FlyAttribution.group("Volumes") == "storage")
+        #expect(FlyAttribution.group("Data transfer") == "network")
+        #expect(FlyAttribution.group("IPv4 addresses") == "network")
+        #expect(FlyAttribution.group("Managed Postgres") == "db")
+        #expect(FlyAttribution.group("SSL certificates") == "other")
+    }
+}
