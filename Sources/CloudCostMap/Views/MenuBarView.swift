@@ -8,15 +8,25 @@ struct MenuBarLabel: View {
     var body: some View {
         let symbol = model.preferences.menuBarIcon.symbol
         if let text = model.menuBarText(model.preferences.menuBarValue, scope: model.menuBarScope) {
-            // One Text, so the symbol sits on the text's baseline; a Label centers it in its own slot.
             if let symbol {
-                Text("\(Image(systemName: symbol)) \(text)")
+                // The status item centers a Label's symbol apart from its title and drops a symbol
+                // inlined in Text, so both are drawn as one template image on a shared baseline.
+                Image(nsImage: Self.image(Text("\(Image(systemName: symbol)) \(text)")))
+                    .accessibilityLabel(text)
             } else {
                 Text(text)
             }
         } else {
             Image(systemName: symbol ?? MenuBarIcon.pie.symbol!)
         }
+    }
+
+    private static func image(_ text: Text) -> NSImage {
+        let renderer = ImageRenderer(content: text.font(Font(NSFont.menuBarFont(ofSize: 0))))
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        let image = renderer.nsImage ?? NSImage()
+        image.isTemplate = true
+        return image
     }
 }
 
