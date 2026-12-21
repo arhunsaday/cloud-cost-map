@@ -241,6 +241,20 @@ private struct PricingSettings: View {
             } footer: {
                 Text("Add-ons report their own prices. Changes apply on the next refresh.").font(.caption).foregroundStyle(.secondary)
             }
+            Section {
+                price("Compute per CU-hour, Launch", $preferences.pricing.neon.launchComputePerCUHour)
+                price("Compute per CU-hour, Scale", $preferences.pricing.neon.scaleComputePerCUHour)
+                price("Storage, GB per month", $preferences.pricing.neon.storagePerGBMonth)
+                price("Instant restore, GB per month", $preferences.pricing.neon.instantRestorePerGBMonth)
+                price("Snapshots, GB per month", $preferences.pricing.neon.snapshotsPerGBMonth)
+                price("Public transfer per GB", $preferences.pricing.neon.publicTransferPerGB)
+                price("Private transfer per GB", $preferences.pricing.neon.privateTransferPerGB)
+                price("Extra branch per month", $preferences.pricing.neon.extraBranchPerMonth)
+            } header: {
+                Text("Neon")
+            } footer: {
+                Text("Neon reports usage, not cost. The first 500 GB of public transfer per project are free.").font(.caption).foregroundStyle(.secondary)
+            }
             Button("Restore Defaults") { preferences.pricing = .default }
         }
         .formStyle(.grouped)

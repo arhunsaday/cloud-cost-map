@@ -133,9 +133,10 @@ final class AppModel {
         reports[id]?[period ?? self.period]
     }
 
-    /// Periods a provider can report: past months only if its API keeps them.
+    /// Periods a provider can report: past months only as far back as its API keeps them.
     func periods(for account: Account) -> [BillingPeriod] {
-        account.provider.reportsHistory ? periods : [.current()]
+        guard let months = account.provider.monthsOfHistory else { return periods }
+        return Array(periods.suffix(months + 1))
     }
 
     /// Reports of the loaded months, oldest first.

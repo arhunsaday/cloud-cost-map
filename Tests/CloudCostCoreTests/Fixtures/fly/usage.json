@@ -1,0 +1,28 @@
+{
+  "apps": {
+    "organization": "personal", "start_date": "2026-12-01", "end_date": "2026-12-15", "group_by": "app", "usage_cents": 812.5,
+    "usage": [
+      { "organization": "personal", "app": "blog-web", "usage_cents": 512.5, "products": [
+        { "product": "Machines", "quantity": 720, "unit": "hour", "unit_price_cents": 0.5, "usage_cents": 400 },
+        { "product": "Volumes", "quantity": 10, "unit": "GB-month", "unit_price_cents": 10, "usage_cents": 100 },
+        { "product": "Data transfer", "quantity": 6.25, "unit": "GB", "unit_price_cents": 2, "usage_cents": 12.5 }
+      ] },
+      { "organization": "personal", "app": "shop-api", "usage_cents": 300, "products": [
+        { "product": "Machines", "quantity": 600, "unit": "hour", "unit_price_cents": 0.5, "usage_cents": 300 },
+        { "product": "IPv4 addresses", "quantity": 0, "unit": "month", "unit_price_cents": 200, "usage_cents": 0 }
+      ] }
+    ]
+  },
+  "services": {
+    "organization": "personal", "start_date": "2026-12-01", "end_date": "2026-12-15", "group_by": "service", "usage_cents": 1012.5,
+    "usage": [
+      { "organization": "personal", "service": "apps", "label": "Apps", "usage_cents": 812.5, "products": [
+        { "product": "Machines", "usage_cents": 700 }, { "product": "Volumes", "usage_cents": 100 }, { "product": "Data transfer", "usage_cents": 12.5 }
+      ] },
+      { "organization": "personal", "service": "sprites", "label": null, "usage_cents": 150, "products": [
+        { "product": "Sprite CPU", "usage_cents": 150 }
+      ] },
+      { "organization": "personal", "service": "other", "label": "Other", "usage_cents": 50, "products": [] }
+    ]
+  }
+}
