@@ -10,6 +10,8 @@ struct SidebarView: View {
         List(selection: $model.selection) {
             Label("Overview", systemImage: "chart.bar.doc.horizontal")
                 .tag(SidebarItem.overview)
+            Label("Projects", systemImage: "folder")
+                .tag(SidebarItem.projects)
 
             Section("Accounts") {
                 ForEach(model.accounts) { account in
@@ -82,7 +84,7 @@ struct AccountRow: View {
         case .loading(let message): Text(message)
         case .failed: Label("Refresh failed", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
         case .idle:
-            if let report = model.report(account.id), let forecast = report.forecast() {
+            if let report = model.report(account.id), let forecast = model.forecast(report) {
                 Text("→ \(forecast.money(report.currency, compact: true)) forecast")
             } else {
                 Text(account.provider.shortName)
@@ -100,9 +102,26 @@ struct ProviderBadge: View {
             .fill(Palette.provider(kind).gradient)
             .frame(width: size, height: size)
             .overlay {
-                Image(systemName: kind.symbol)
-                    .font(.system(size: size * 0.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                if let logo = Self.logos[kind] {
+                    Image(nsImage: logo)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: size * 0.58, height: size * 0.58)
+                        .foregroundStyle(.white)
+                } else {
+                    Image(systemName: kind.symbol)
+                        .font(.system(size: size * 0.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                }
             }
+    }
+
+    /// The provider's official logo; providers without one (Demo) use their SF Symbol.
+    private static let logos: [ProviderKind: NSImage] = ProviderKind.allCases.reduce(into: [:]) { logos, kind in
+        guard let url = Bundle.module.url(forResource: kind.rawValue, withExtension: "svg", subdirectory: "Logos"),
+              let image = NSImage(contentsOf: url) else { return }
+        image.isTemplate = true
+        logos[kind] = image
     }
 }

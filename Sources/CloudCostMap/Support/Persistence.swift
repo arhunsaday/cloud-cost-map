@@ -51,6 +51,8 @@ struct Storage {
     }()
 
     private var accountsURL: URL { directory.appending(path: "accounts.json") }
+    private var projectsURL: URL { directory.appending(path: "projects.json") }
+    private var ratesURL: URL { directory.appending(path: "exchange-rates.json") }
     private func reportsURL(_ id: UUID) -> URL { directory.appending(path: "Reports/\(id.uuidString).json") }
 
     private static let encoder: JSONEncoder = {
@@ -73,6 +75,24 @@ struct Storage {
 
     func save(accounts: [Account]) {
         write(try? Self.encoder.encode(accounts), to: accountsURL)
+    }
+
+    func loadProjects() -> [SideProject] {
+        guard let data = try? Data(contentsOf: projectsURL) else { return [] }
+        return (try? Self.decoder.decode([SideProject].self, from: data)) ?? []
+    }
+
+    func save(projects: [SideProject]) {
+        write(try? Self.encoder.encode(projects), to: projectsURL)
+    }
+
+    func loadRates() -> ExchangeRates? {
+        guard let data = try? Data(contentsOf: ratesURL) else { return nil }
+        return try? Self.decoder.decode(ExchangeRates.self, from: data)
+    }
+
+    func save(rates: ExchangeRates) {
+        write(try? Self.encoder.encode(rates), to: ratesURL)
     }
 
     func loadReports(_ id: UUID) -> [CostReport] {

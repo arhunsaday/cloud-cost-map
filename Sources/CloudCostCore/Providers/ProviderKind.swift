@@ -3,6 +3,12 @@ import Foundation
 public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable {
     case scaleway
     case aws
+    case openai
+    case vercel
+    case cloudflare
+    case railway
+    case supabase
+    case upstash
     case azure
     case gcp
     case demo
@@ -13,6 +19,12 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .scaleway: "Scaleway"
         case .aws: "Amazon Web Services"
+        case .openai: "OpenAI"
+        case .vercel: "Vercel"
+        case .cloudflare: "Cloudflare"
+        case .railway: "Railway"
+        case .supabase: "Supabase"
+        case .upstash: "Upstash"
         case .azure: "Microsoft Azure"
         case .gcp: "Google Cloud"
         case .demo: "Demo data"
@@ -23,6 +35,12 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .scaleway: "Scaleway"
         case .aws: "AWS"
+        case .openai: "OpenAI"
+        case .vercel: "Vercel"
+        case .cloudflare: "Cloudflare"
+        case .railway: "Railway"
+        case .supabase: "Supabase"
+        case .upstash: "Upstash"
         case .azure: "Azure"
         case .gcp: "GCP"
         case .demo: "Demo"
@@ -33,6 +51,12 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .scaleway: "cloud.fill"
         case .aws: "shippingbox.fill"
+        case .openai: "sparkle"
+        case .vercel: "arrowtriangle.up.fill"
+        case .cloudflare: "bolt.horizontal.fill"
+        case .railway: "tram.fill"
+        case .supabase: "bolt.fill"
+        case .upstash: "arrow.up.forward.circle.fill"
         case .azure: "triangle.fill"
         case .gcp: "hexagon.fill"
         case .demo: "sparkles"
@@ -44,6 +68,12 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .scaleway: "#4F0599"
         case .aws: "#FF9900"
+        case .openai: "#10A37F"
+        case .vercel: "#262626"
+        case .cloudflare: "#F38020"
+        case .railway: "#853BCE"
+        case .supabase: "#3ECF8E"
+        case .upstash: "#059669"
         case .azure: "#0078D4"
         case .gcp: "#4285F4"
         case .demo: "#14B8A6"
@@ -53,7 +83,7 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
     /// Whether a working implementation exists. Others are listed as coming soon.
     public var isAvailable: Bool {
         switch self {
-        case .scaleway, .aws, .demo: true
+        case .scaleway, .aws, .openai, .vercel, .cloudflare, .railway, .supabase, .upstash, .demo: true
         case .azure, .gcp: false
         }
     }
@@ -62,6 +92,12 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .scaleway: "Billing API plus inventory, so costs are split by environment and resource."
         case .aws: "Cost Explorer, split by environment tag or account, service, usage type and region."
+        case .openai: "Daily costs per project and model, from the organization Costs API."
+        case .vercel: "Daily billed charges per project and product (FOCUS)."
+        case .cloudflare: "Daily billable usage per zone and product."
+        case .railway: "Usage per project, service and environment, priced at list rates."
+        case .supabase: "Plan and compute add-ons per project, estimated for the running month."
+        case .upstash: "This month’s cost of each Redis database, with recent days."
         case .azure: "Cost Management queries per subscription."
         case .gcp: "BigQuery billing export."
         case .demo: "A realistic fictional company, to try the app without credentials."
@@ -73,6 +109,12 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
     /// cost money for nothing. Manual refreshes are not limited.
     public var minimumAutoRefreshHours: Int {
         self == .aws ? 6 : 0
+    }
+
+    /// Whether the API reports past months. Otherwise only the running month is
+    /// fetched, and past months keep the last report saved during that month.
+    public var reportsHistory: Bool {
+        self != .upstash && self != .supabase
     }
 
     /// Whether keys can come from the provider's own CLI configuration.
@@ -109,6 +151,48 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable, Identifiable 
                 CredentialField(key: "secret_access_key", label: "Secret access key", placeholder: "", isSecret: true, help: nil),
                 CredentialField(key: "session_token", label: "Session token", placeholder: "Only for temporary keys", isSecret: true,
                                 help: "Needed with temporary (ASIA…) credentials only.", isOptional: true),
+            ]
+        case .openai:
+            [
+                CredentialField(key: "admin_key", label: "Admin key", placeholder: "sk-admin-…", isSecret: true,
+                                help: "Organization settings → Admin keys. Project API keys cannot read costs."),
+            ]
+        case .vercel:
+            [
+                CredentialField(key: "token", label: "Access token", placeholder: "", isSecret: true,
+                                help: "Account settings → Tokens, scoped to the team. Billing data needs a paid team."),
+                CredentialField(key: "team_id", label: "Team ID", placeholder: "team_…", isSecret: false,
+                                help: "Team settings → General. Leave empty for the token's default team.", isOptional: true),
+            ]
+        case .cloudflare:
+            [
+                CredentialField(key: "token", label: "API token", placeholder: "", isSecret: true,
+                                help: "A token with Account → Billing → Read."),
+                CredentialField(key: "account_id", label: "Account ID", placeholder: "32 hexadecimal characters", isSecret: false,
+                                help: "Shown in the dashboard sidebar of any zone."),
+                CredentialField(key: CloudflareProvider.plansKey, label: "Monthly plans", placeholder: "Optional, e.g. 5 for Workers Paid",
+                                isSecret: false, help: "Subscriptions the usage API leaves out, in USD per month.", isOptional: true),
+            ]
+        case .railway:
+            [
+                CredentialField(key: "token", label: "API token", placeholder: "", isSecret: true,
+                                help: "railway.com/account/tokens. An account token sees every workspace; a workspace token sees its own."),
+                CredentialField(key: "workspace_id", label: "Workspace ID", placeholder: "Only with a workspace token", isSecret: false,
+                                help: "Leave empty with an account token.", isOptional: true),
+            ]
+        case .supabase:
+            [
+                CredentialField(key: "token", label: "Access token", placeholder: "sbp_…", isSecret: true,
+                                help: "supabase.com/dashboard/account/tokens."),
+                CredentialField(key: "organization", label: "Organization slug", placeholder: "Optional", isSecret: false,
+                                help: "Leave empty to include every organization the token sees.", isOptional: true),
+            ]
+        case .upstash:
+            [
+                CredentialField(key: "email", label: "Email", placeholder: "you@example.com", isSecret: false,
+                                help: "The email of the Upstash account."),
+                CredentialField(key: "api_key", label: "API key", placeholder: "", isSecret: true,
+                                help: "Console → Account → Management API. A read-only key is enough."),
             ]
         case .azure:
             [

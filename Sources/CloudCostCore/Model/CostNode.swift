@@ -93,6 +93,14 @@ public struct CostNode: Identifiable, Hashable, Sendable, Codable {
         [(self, depth)] + children.flatMap { $0.flattened(depth: depth + 1) }
     }
 
+    /// This node and its descendants with every cost multiplied by `factor`.
+    public func scaled(by factor: Double) -> CostNode {
+        var node = self
+        node.cost *= factor
+        node.children = children.map { $0.scaled(by: factor) }
+        return node
+    }
+
     /// All SKUs of this node and its descendants, deduplicated and sorted.
     public var allSKUs: [String] {
         Array(Set(skus + children.flatMap(\.allSKUs))).sorted()

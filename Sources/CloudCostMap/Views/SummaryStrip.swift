@@ -24,19 +24,31 @@ struct SummaryStrip: View {
 
     private func strip(showsTrend: Bool, showsBudget: Bool) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            StatCard(title: report.isPartial ? "Month to date" : "Billed", value: report.billed.money(report.currency),
-                     footnote: report.credits < 0 ? "after \((-report.credits).money(report.currency)) credits" : report.period.title)
+            StatCard(title: report.isEstimate ? "Estimated" : report.isPartial ? "Month to date" : "Billed",
+                     value: report.billed.money(report.currency),
+                     footnote: report.isEstimate ? "from usage and list prices"
+                         : report.credits < 0 ? "after \((-report.credits).money(report.currency)) credits" : report.period.title)
             changeCard
-            if let forecast = report.forecast() {
-                StatCard(title: "Forecast", value: forecast.money(report.currency),
-                         footnote: "at today’s pace, \(Int((report.period.elapsedFraction() * 100).rounded()))% through the month")
+            if let forecast = model.forecast(report) {
+                StatCard(title: "Forecast", value: forecast.money(report.currency), footnote: forecastFootnote)
             }
             if showsBudget { BudgetCard(account: account, report: report) }
             if showsTrend {
-                TrendChart(history: history, selected: report.period, currency: report.currency)
-                    .frame(minWidth: 220, maxWidth: .infinity)
+                if report.daily.isEmpty {
+                    TrendChart(history: history, selected: report.period, currency: report.currency)
+                        .frame(minWidth: 220, maxWidth: .infinity)
+                } else {
+                    DailyChart(report: report)
+                        .frame(minWidth: 220, maxWidth: .infinity)
+                }
             }
         }
+    }
+
+    private var forecastFootnote: String {
+        let through = "\(Int((report.period.elapsedFraction() * 100).rounded()))% through the month"
+        let pace = model.preferences.forecastPaceDays
+        return !report.daily.isEmpty && pace > 0 ? "at the last \(pace) days’ pace, \(through)" : "at this month’s pace, \(through)"
     }
 
     /// Against the same share of last month while the month is running, so the comparison is fair.
@@ -94,14 +106,14 @@ struct BudgetCard: View {
             HStack {
                 Text("Budget").font(.caption.weight(.medium)).foregroundStyle(.secondary).textCase(.uppercase)
                 Spacer()
-                Button { draft = account.monthlyBudget.map { String(Int($0)) } ?? ""; editing = true } label: {
+                Button { draft = model.budget(account).map { String(Int($0.rounded())) } ?? ""; editing = true } label: {
                     Image(systemName: "pencil")
                 }
                 .buttonStyle(.borderless)
                 .help("Set a monthly budget")
             }
-            if let budget = account.monthlyBudget, budget > 0 {
-                let projected = report.forecast() ?? report.billed
+            if let budget = model.budget(account) {
+                let projected = model.forecast(report) ?? report.billed
                 let ratio = projected / budget
                 Text("\(Int((report.billed / budget * 100).rounded()))% used")
                     .font(.title2.weight(.semibold).monospacedDigit())
@@ -122,7 +134,7 @@ struct BudgetCard: View {
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .popover(isPresented: $editing) {
             Form {
-                TextField("Monthly budget (\(report.currency))", text: $draft)
+                TextField("Monthly budget (\(model.displayCurrency))", text: $draft)
                     .onSubmit(save)
                 HStack {
                     Button("Clear") { draft = ""; save() }
@@ -156,7 +168,7 @@ struct TrendChart: View {
                     BarMark(x: .value("Month", r.period.shortTitle), y: .value("Cost", r.billed))
                         .foregroundStyle(r.period == selected ? Color.accentColor : Color.accentColor.opacity(0.35))
                         .cornerRadius(3)
-                    if let forecast = r.forecast() {
+                    if let forecast = model.forecast(r) {
                         BarMark(x: .value("Month", r.period.shortTitle), yStart: .value("Cost", r.billed), yEnd: .value("Forecast", forecast))
                             .foregroundStyle(Color.accentColor.opacity(0.15))
                             .cornerRadius(3)
@@ -185,5 +197,34 @@ struct TrendChart: View {
         .padding(12)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .help("Click a month to show it")
+    }
+}
+
+/// Usage-based spend per day of the month, for providers that report it.
+struct DailyChart: View {
+    let report: CostReport
+
+    var body: some View {
+        let today = report.period.isCurrent() ? Calendar.current.component(.day, from: .now) : nil
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Daily usage, \(report.period.shortTitle)").font(.caption.weight(.medium)).foregroundStyle(.secondary).textCase(.uppercase)
+            Chart(report.daily, id: \.day) { d in
+                BarMark(x: .value("Day", d.day), y: .value("Cost", d.amount), width: .ratio(0.8))
+                    .foregroundStyle(d.day == today ? Color.accentColor.opacity(0.35) : Color.accentColor)
+                    .cornerRadius(2)
+            }
+            .chartXScale(domain: 0.5...(Double(report.period.dayCount()) + 0.5))
+            .chartXAxis { AxisMarks(values: [1, 8, 15, 22, 29]) { _ in AxisValueLabel() } }
+            .chartYAxis {
+                AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine()
+                    AxisValueLabel { if let v = value.as(Double.self) { Text(v.money(report.currency, compact: true)) } }
+                }
+            }
+            .frame(minHeight: 70)
+        }
+        .padding(12)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .help(today == nil ? "Usage per day" : "Usage per day; today is still running")
     }
 }

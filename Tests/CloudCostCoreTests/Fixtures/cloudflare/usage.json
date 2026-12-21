@@ -1,0 +1,62 @@
+{
+ "success": true,
+ "errors": [],
+ "messages": [],
+ "result": [
+  {
+   "BilledCost": 0.3,
+   "BillingCurrency": "USD",
+   "ChargeCategory": "Usage",
+   "ChargePeriodStart": "2026-12-01T00:00:00Z",
+   "ChargePeriodEnd": "2026-12-02T00:00:00Z",
+   "ServiceName": "Workers Standard requests",
+   "ServiceFamilyName": "Workers",
+   "ZoneName": null,
+   "ZoneId": null
+  },
+  {
+   "BilledCost": 0.45,
+   "BillingCurrency": "USD",
+   "ChargeCategory": "Usage",
+   "ChargePeriodStart": "2026-12-02T00:00:00Z",
+   "ChargePeriodEnd": "2026-12-03T00:00:00Z",
+   "ServiceName": "Workers Standard requests",
+   "ServiceFamilyName": "Workers",
+   "ZoneName": null,
+   "ZoneId": null
+  },
+  {
+   "BilledCost": 1.2,
+   "BillingCurrency": "USD",
+   "ChargeCategory": "Usage",
+   "ChargePeriodStart": "2026-12-02T00:00:00Z",
+   "ChargePeriodEnd": "2026-12-03T00:00:00Z",
+   "ServiceName": "R2 Class A operations",
+   "ServiceFamilyName": "R2",
+   "ZoneName": null,
+   "ZoneId": null
+  },
+  {
+   "BilledCost": 0.05,
+   "BillingCurrency": "USD",
+   "ChargeCategory": "Usage",
+   "ChargePeriodStart": "2026-12-03T00:00:00Z",
+   "ChargePeriodEnd": "2026-12-04T00:00:00Z",
+   "ServiceName": "Argo Smart Routing",
+   "ServiceFamilyName": "Argo",
+   "ZoneName": "example.com",
+   "ZoneId": "zone1"
+  },
+  {
+   "BilledCost": 9.99,
+   "BillingCurrency": "USD",
+   "ChargeCategory": "Usage",
+   "ChargePeriodStart": "2026-11-28T00:00:00Z",
+   "ChargePeriodEnd": "2026-11-29T00:00:00Z",
+   "ServiceName": "Workers Standard requests",
+   "ServiceFamilyName": "Workers",
+   "ZoneName": null,
+   "ZoneId": null
+  }
+ ]
+}

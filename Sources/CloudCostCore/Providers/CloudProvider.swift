@@ -7,17 +7,21 @@ public protocol CloudProvider: Sendable {
     /// Cheap call that proves the credentials work. Throws a readable error otherwise.
     func validate() async throws
 
-    /// One report per requested period, in the same order. Providers should
+    /// One report per requested period it can report on. Providers should
     /// fetch shared data (inventory, project names) once for all periods.
+    /// Those whose API only knows the running month return that one alone
+    /// (`ProviderKind.reportsHistory` is false).
     func fetchReports(for periods: [BillingPeriod], progress: @escaping @Sendable (String) -> Void) async throws -> [CostReport]
 }
 
 /// Options that apply to every provider.
 public struct FetchOptions: Sendable {
     public var environments: EnvironmentClassifier
+    public var pricing: ProviderPricing
 
-    public init(environments: EnvironmentClassifier = .default) {
+    public init(environments: EnvironmentClassifier = .default, pricing: ProviderPricing = .default) {
         self.environments = environments
+        self.pricing = pricing
     }
 }
 
@@ -54,8 +58,38 @@ public enum ProviderFactory {
         case .aws:
             let config = try AWSProvider.Configuration.resolve(account: account, credentials: credentials)
             return AWSProvider(account: account, configuration: config, options: options)
+        case .openai:
+            return try OpenAIProvider(account: account, credentials: credentials, options: options)
+        case .vercel:
+            return try VercelProvider(account: account, credentials: credentials, options: options)
+        case .cloudflare:
+            return try CloudflareProvider(account: account, credentials: credentials, options: options)
+        case .railway:
+            return try RailwayProvider(account: account, credentials: credentials, options: options)
+        case .supabase:
+            return try SupabaseProvider(account: account, credentials: credentials, options: options)
+        case .upstash:
+            return try UpstashProvider(account: account, credentials: credentials, options: options)
         case .azure, .gcp:
             throw ProviderError.notImplemented(account.provider)
         }
+    }
+}
+
+extension CredentialStore {
+    /// A secret the account cannot work without.
+    func required(_ key: String, _ label: String, for account: Account) throws -> String {
+        guard let value = secret(key, for: account.id)?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else {
+            throw ProviderError.missingCredential(label)
+        }
+        return value
+    }
+}
+
+extension Account {
+    /// A non-empty setting, trimmed.
+    func setting(_ key: String) -> String? {
+        let value = settings[key]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value?.isEmpty == false ? value : nil
     }
 }

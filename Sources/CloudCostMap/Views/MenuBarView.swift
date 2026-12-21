@@ -1,15 +1,13 @@
 import CloudCostCore
 import SwiftUI
 
-/// Month-to-date total in the menu bar, using the first currency billed.
+/// The value chosen in Settings → Menu Bar, next to the icon.
 struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let reports = model.accounts.compactMap { model.report($0.id, .current()) }
-        if let currency = reports.first?.currency {
-            let total = reports.filter { $0.currency == currency }.reduce(0) { $0 + $1.billed }
-            Label(total.money(currency, compact: true), systemImage: "chart.pie.fill")
+        if let text = model.menuBarText(model.preferences.menuBarValue, scope: model.menuBarScope) {
+            Label(text, systemImage: "chart.pie.fill")
                 .labelStyle(.titleAndIcon)
         } else {
             Image(systemName: "chart.pie.fill")
@@ -22,39 +20,38 @@ struct MenuBarView: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        @Bindable var preferences = model.preferences
+        let current = BillingPeriod.current()
+        let currency = model.displayCurrency
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(alignment: .firstTextBaseline) {
                 Text("Spend this month").font(.headline)
                 Spacer()
-                Text(BillingPeriod.current().title).font(.caption).foregroundStyle(.secondary)
+                Text(current.title).font(.caption).foregroundStyle(.secondary)
             }
-            if model.accounts.isEmpty {
-                Text("No accounts yet.").foregroundStyle(.secondary)
-            }
-            ForEach(model.accounts) { account in
-                Button {
-                    model.selection = .account(account.id)
-                    open()
-                } label: {
-                    HStack(spacing: 10) {
-                        ProviderBadge(kind: account.provider, size: 20)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(account.name).lineLimit(1)
-                            if let r = model.report(account.id, .current()), let f = r.forecast() {
-                                Text("Forecast \(f.money(r.currency))").font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        Spacer()
-                        if model.status[account.id]?.isLoading == true {
-                            ProgressView().controlSize(.mini)
-                        } else if let r = model.report(account.id, .current()) {
-                            Text(r.billed.money(r.currency)).monospacedDigit()
-                                .foregroundStyle(account.monthlyBudget.map { (r.forecast() ?? r.billed) > $0 } == true ? .red : .primary)
-                        }
+            if let total = model.menuBarText(.monthToDate, scope: .all) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(total).font(.title2.weight(.semibold).monospacedDigit())
+                    if let forecast = model.menuBarText(.forecast, scope: .all) {
+                        Text("→ \(forecast)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                     }
-                    .contentShape(Rectangle())
+                    Spacer()
+                    if let today = model.menuBarText(.today, scope: .all) {
+                        Text("today \(today)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    }
                 }
-                .buttonStyle(.plain)
+            }
+            Picker("Show", selection: $preferences.menuBarListsProjects) {
+                Text("Accounts").tag(false)
+                Text("Projects").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+
+            if preferences.menuBarListsProjects {
+                projectRows(current: current, currency: currency)
+            } else {
+                accountRows(current: current, currency: currency)
             }
             Divider()
             HStack {
@@ -66,6 +63,10 @@ struct MenuBarView: View {
                     Image(systemName: "arrow.clockwise")
                 }
                 .help("Refresh all accounts")
+                SettingsLink {
+                    Image(systemName: "gearshape")
+                }
+                .help("Settings")
                 Button {
                     NSApp.terminate(nil)
                 } label: {
@@ -76,7 +77,71 @@ struct MenuBarView: View {
             .buttonStyle(.borderless)
         }
         .padding(14)
-        .frame(width: 300)
+        .frame(width: 320)
+    }
+
+    @ViewBuilder private func accountRows(current: BillingPeriod, currency: String) -> some View {
+        if model.accounts.isEmpty {
+            Text("No accounts yet.").foregroundStyle(.secondary)
+        }
+        ForEach(model.accounts) { account in
+            let r = model.report(account.id, current)
+            row(badge: account.provider, name: account.name,
+                detail: r.flatMap { model.forecast($0) }.map { "Forecast \($0.money(r!.currency))" },
+                amount: r.map { $0.billed.money($0.currency) },
+                over: r.map { (model.forecast($0) ?? $0.billed) > (model.budget(account) ?? .infinity) } ?? false,
+                loading: model.status[account.id]?.isLoading == true) {
+                model.selection = .account(account.id)
+                open()
+            }
+        }
+    }
+
+    @ViewBuilder private func projectRows(current: BillingPeriod, currency: String) -> some View {
+        let rollup = model.rollup(current)
+        if model.projects.isEmpty {
+            Text("No side projects yet. Create them in the Projects view.").font(.callout).foregroundStyle(.secondary)
+        }
+        ForEach(model.projects.map(\.id) + [ProjectRollup.unassigned], id: \.self) { id in
+            let project = model.projects.first { $0.id == id }
+            let cost = rollup.cost(of: id)
+            if project != nil || cost > 0 {
+                let forecast = model.forecast(of: id, in: rollup)
+                row(badge: nil, name: project?.name ?? "Unassigned",
+                    detail: forecast.map { "Forecast \($0.money(currency))" },
+                    amount: cost.money(currency),
+                    over: project.flatMap { model.budget($0) }.map { (forecast ?? cost) > $0 } ?? false,
+                    loading: false) {
+                    model.selection = .projects
+                    open()
+                }
+            }
+        }
+    }
+
+    private func row(badge: ProviderKind?, name: String, detail: String?, amount: String?, over: Bool, loading: Bool,
+                     action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                if let badge {
+                    ProviderBadge(kind: badge, size: 20)
+                } else {
+                    Image(systemName: "folder.fill").foregroundStyle(.secondary).frame(width: 20)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(name).lineLimit(1)
+                    if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+                }
+                Spacer()
+                if loading {
+                    ProgressView().controlSize(.mini)
+                } else if let amount {
+                    Text(amount).monospacedDigit().foregroundStyle(over ? .red : .primary)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func open() {

@@ -21,6 +21,8 @@ struct ContentView: View {
                         } else {
                             OverviewView()
                         }
+                    case .projects:
+                        ProjectsView()
                     case .overview, nil:
                         OverviewView()
                     }

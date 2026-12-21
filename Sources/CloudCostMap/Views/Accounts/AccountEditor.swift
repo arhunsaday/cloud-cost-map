@@ -40,6 +40,7 @@ struct AccountEditor: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Add an account").font(.title2.weight(.semibold))
             Text("Choose where your bill comes from.").foregroundStyle(.secondary)
+            ScrollView {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 ForEach(ProviderKind.allCases) { kind in
                     Button {
@@ -70,6 +71,8 @@ struct AccountEditor: View {
                     .opacity(kind.isAvailable ? 1 : 0.55)
                 }
             }
+            }
+            .frame(maxHeight: 520)
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -106,7 +109,7 @@ struct AccountEditor: View {
                 }
 
                 Section {
-                    TextField("Monthly budget", text: $budget, prompt: Text("Optional"))
+                    TextField("Monthly budget (\(model.displayCurrency))", text: $budget, prompt: Text("Optional"))
                 } footer: {
                     Text("Shown as a gauge, with a warning when the forecast goes over.").font(.caption).foregroundStyle(.secondary)
                 }
@@ -262,7 +265,7 @@ struct AccountEditor: View {
         provider = existing.provider
         name = existing.name
         settings = existing.settings
-        budget = existing.monthlyBudget.map { String(Int($0)) } ?? ""
+        budget = model.budget(existing).map { String(Int($0.rounded())) } ?? ""
         switch existing.credentialSource {
         case .scalewayProfile(let p), .awsProfile(let p):
             useCLIProfile = true
@@ -278,6 +281,7 @@ struct AccountEditor: View {
         account.name = name.trimmingCharacters(in: .whitespaces)
         account.provider = provider
         account.monthlyBudget = Double(budget.replacingOccurrences(of: ",", with: ".").filter { $0.isNumber || $0 == "." })
+        account.budgetCurrency = model.displayCurrency
         if provider == .demo {
             account.credentialSource = .none
         } else if usesCLIProfile {

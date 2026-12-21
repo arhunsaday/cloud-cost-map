@@ -10,8 +10,10 @@ public struct Account: Codable, Sendable, Identifiable, Hashable {
     public var settings: [String: String]
     /// Where the secret comes from.
     public var credentialSource: CredentialSource
-    /// Monthly budget in the account's currency, if the user set one.
+    /// Monthly budget, if the user set one, in `budgetCurrency`.
     public var monthlyBudget: Double?
+    /// Currency of `monthlyBudget`; nil means the account's own billing currency.
+    public var budgetCurrency: String?
     public var isEnabled: Bool
 
     public init(
@@ -21,6 +23,7 @@ public struct Account: Codable, Sendable, Identifiable, Hashable {
         settings: [String: String] = [:],
         credentialSource: CredentialSource = .keychain,
         monthlyBudget: Double? = nil,
+        budgetCurrency: String? = nil,
         isEnabled: Bool = true
     ) {
         self.id = id
@@ -29,6 +32,7 @@ public struct Account: Codable, Sendable, Identifiable, Hashable {
         self.settings = settings
         self.credentialSource = credentialSource
         self.monthlyBudget = monthlyBudget
+        self.budgetCurrency = budgetCurrency
         self.isEnabled = isEnabled
     }
 }
