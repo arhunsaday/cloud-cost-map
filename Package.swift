@@ -15,7 +15,9 @@ let package = Package(
         .target(name: "CloudCostCore"),
         .executableTarget(
             name: "CloudCostMap",
-            dependencies: ["CloudCostCore"]
+            dependencies: ["CloudCostCore"],
+            // Provider logos from Simple Icons (CC0), one SVG per ProviderKind raw value.
+            resources: [.copy("Logos")]
         ),
         .testTarget(
             name: "CloudCostCoreTests",
