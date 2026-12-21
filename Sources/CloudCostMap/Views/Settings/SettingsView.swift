@@ -81,52 +81,54 @@ private struct MenuBarSettings: View {
         @Bindable var preferences = preferences
         Form {
             Toggle("Show spend in the menu bar", isOn: $preferences.showsMenuBarExtra)
-            Section {
-                Picker("Icon", selection: $preferences.menuBarIcon) {
-                    ForEach(MenuBarIcon.allCases) { icon in
-                        if let symbol = icon.symbol {
-                            Label(icon.title, systemImage: symbol).tag(icon)
-                        } else {
-                            Text(icon.title).tag(icon)
+            Group {
+                Section {
+                    Picker("Icon", selection: $preferences.menuBarIcon) {
+                        ForEach(MenuBarIcon.allCases) { icon in
+                            if let symbol = icon.symbol {
+                                Label(icon.title, systemImage: symbol).tag(icon)
+                            } else {
+                                Text(icon.title).tag(icon)
+                            }
                         }
                     }
-                }
-                Picker("Value", selection: $preferences.menuBarValue) {
-                    ForEach(MenuBarValue.allCases) { Text($0.title).tag($0) }
-                }
-                Picker("Covering", selection: $preferences.menuBarScope) {
-                    Text("All accounts").tag("all")
-                    if !model.accounts.isEmpty {
-                        Section("Accounts") {
-                            ForEach(model.accounts) { Text($0.name).tag("account:\($0.id.uuidString)") }
+                    Picker("Value", selection: $preferences.menuBarValue) {
+                        ForEach(MenuBarValue.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Covering", selection: $preferences.menuBarScope) {
+                        Text("All accounts").tag("all")
+                        if !model.accounts.isEmpty {
+                            Section("Accounts") {
+                                ForEach(model.accounts) { Text($0.name).tag("account:\($0.id.uuidString)") }
+                            }
+                        }
+                        if !model.projects.isEmpty {
+                            Section("Projects") {
+                                ForEach(model.projects) { Text($0.name).tag("project:\($0.id)") }
+                            }
                         }
                     }
-                    if !model.projects.isEmpty {
-                        Section("Projects") {
-                            ForEach(model.projects) { Text($0.name).tag("project:\($0.id)") }
-                        }
+                    LabeledContent("Now showing") {
+                        Text(model.menuBarText(preferences.menuBarValue, scope: model.menuBarScope) ?? "Icon only")
+                            .monospacedDigit()
                     }
+                } footer: {
+                    Text("Today and Yesterday need daily costs (OpenAI, Vercel, Cloudflare, Upstash) and are not available for projects. With nothing to show, the menu bar shows the icon alone (the pie chart if the icon is None).")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                LabeledContent("Now showing") {
-                    Text(model.menuBarText(preferences.menuBarValue, scope: model.menuBarScope) ?? "Icon only")
-                        .monospacedDigit()
+                Section {
+                    Picker("List", selection: $preferences.menuBarListsProjects) {
+                        Text("Accounts").tag(false)
+                        Text("Projects").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Window")
                 }
-            } footer: {
-                Text("Today and Yesterday need daily costs (OpenAI, Vercel, Cloudflare, Upstash) and are not available for projects. With nothing to show, the menu bar shows the icon alone (the pie chart if the icon is None).")
-                    .font(.caption).foregroundStyle(.secondary)
             }
-            Section {
-                Picker("List", selection: $preferences.menuBarListsProjects) {
-                    Text("Accounts").tag(false)
-                    Text("Projects").tag(true)
-                }
-                .pickerStyle(.segmented)
-            } header: {
-                Text("Window")
-            }
+            .disabled(!preferences.showsMenuBarExtra)
         }
         .formStyle(.grouped)
-        .disabled(!preferences.showsMenuBarExtra)
     }
 }
 
