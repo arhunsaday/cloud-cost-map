@@ -82,6 +82,15 @@ private struct MenuBarSettings: View {
         Form {
             Toggle("Show spend in the menu bar", isOn: $preferences.showsMenuBarExtra)
             Section {
+                Picker("Icon", selection: $preferences.menuBarIcon) {
+                    ForEach(MenuBarIcon.allCases) { icon in
+                        if let symbol = icon.symbol {
+                            Label(icon.title, systemImage: symbol).tag(icon)
+                        } else {
+                            Text(icon.title).tag(icon)
+                        }
+                    }
+                }
                 Picker("Value", selection: $preferences.menuBarValue) {
                     ForEach(MenuBarValue.allCases) { Text($0.title).tag($0) }
                 }
@@ -103,7 +112,7 @@ private struct MenuBarSettings: View {
                         .monospacedDigit()
                 }
             } footer: {
-                Text("Today and Yesterday need daily costs (OpenAI, Vercel, Cloudflare, Upstash) and are not available for projects. With nothing to show, the menu bar shows the icon alone.")
+                Text("Today and Yesterday need daily costs (OpenAI, Vercel, Cloudflare, Upstash) and are not available for projects. With nothing to show, the menu bar shows the icon alone (the pie chart if the icon is None).")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section {
