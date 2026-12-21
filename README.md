@@ -21,10 +21,10 @@
 | **Insights** | Unattached resources, non-production compute running 24/7, managed Redis outside prod, Edge Services plans, idle Elastic IPs, gp2 volumes, NAT Gateways, egress… click one to highlight it in the chart |
 | **Inspector** | Cost, share, change vs. last month, largest children, allocation rule and SKUs |
 | **Numbers** | Month to date, fair comparison with the same point last month, end-of-month forecast at the recent daily pace, daily chart, budget gauge, 1–12 month trend |
-| **Side projects** | Group Vercel, Railway, Supabase, OpenAI… projects into your own projects by keyword or by hand; each gets a total, forecast and budget across providers |
+| **Side projects** | Group Vercel, Railway, Supabase, OpenAI… projects into your own projects by keyword, by hand, or a whole account at once; each gets a total, forecast and budget across providers |
 | **Alerts** | Notifications when a budget crosses a threshold, a forecast runs over budget, or a day costs far more than usual |
 | **Currency** | Show everything in one currency, converted at the ECB daily rates |
-| **Accounts** | Several accounts and providers in one sidebar, plus an Overview across all of them |
+| **Accounts** | Several accounts and providers in one sidebar, plus an Overview across all of them. An account can stay out of the totals without being disabled |
 | **Menu bar** | Month to date, forecast, today, yesterday or share of budget used — for everything, one account or one project; budget overruns in red |
 | **Export** | CSV per view, raw invoice lines, full JSON report, or a pasteable summary |
 | **Private** | Secrets stay in the Keychain or your existing `~/.config/scw/config.yaml` / `~/.aws/credentials`; reports are cached locally for instant, offline launch |
@@ -41,6 +41,8 @@
 | Railway | ≈ Estimate from usage at list prices, by project, service and environment |
 | Supabase | ≈ Estimate of plan and compute add-ons, current month only |
 | Upstash | ✅ Redis billing per database, current month only |
+| Neon | ≈ Estimate from usage at list prices, per project, daily. Paid plans only |
+| Fly.io | ✅ Billing usage per app and product, for the current month and the 3 before |
 | Demo | ✅ A fictional company, to try the app without credentials |
 | Azure, Google Cloud | Listed as *coming soon* — see [Adding a provider](#adding-a-provider) |
 
@@ -100,6 +102,8 @@ Untagged costs in an account whose name matches nothing land in *Unallocated*.
 | Railway | An account token, or a workspace token and its ID | Usage priced at list rates, minus the plan's included usage. Rates are in Settings → Pricing |
 | Supabase | A personal access token | No billing API: the plan plus compute and other add-ons, minus the compute credit. Usage overages are not included. Rates are in Settings → Pricing |
 | Upstash | The account email and a Management API key | Redis only; the API reports the current month |
+| Neon | An API key, and the organization ID with an organization key | The consumption API needs a paid plan (Launch and up). Usage priced at list rates, after the free 500 GB of transfer and the included branches. Functions, AI Gateway and object storage are left out. Rates are in Settings → Pricing |
+| Fly.io | The output of `fly auth token`, and the organization slug (default `personal`) | Usage before credits. The API keeps the current month and the 3 before |
 
 Reports marked *estimate* are computed by the app, not read from an invoice.
 
@@ -116,7 +120,7 @@ Sources/
     Providers/              CloudProvider protocol, ProviderKind metadata, ProviderFactory
       Scaleway/             REST client, CLI config reader, inventory fetch, allocation rules
       AWS/                  SigV4 signer, Cost Explorer client, CLI profile reader, attribution
-      OpenAI/ Vercel/ Cloudflare/ Railway/ Supabase/ Upstash/
+      OpenAI/ Vercel/ Cloudflare/ Railway/ Supabase/ Upstash/ Neon/ Fly/
       Usage/                usage charges → report views shared by the platforms above
       Demo/                 deterministic fake data
     Alerts/                 budget, forecast and daily spike rules

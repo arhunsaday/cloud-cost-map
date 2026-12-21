@@ -8,8 +8,9 @@ public struct SideProject: Codable, Sendable, Hashable, Identifiable {
     /// Whole words that put a provider project in this one when its name
     /// contains them: `saas` matches `saas-api` and `saas_prod`.
     public var keywords: [String]
-    /// Provider projects assigned by hand (`ProjectRollup.Item.key`). They
-    /// win over keywords, including another project's.
+    /// Provider projects (`ProjectRollup.Item.key`) and whole accounts (their
+    /// id) assigned by hand. A provider project wins over its account, and an
+    /// account over keywords, including another project's.
     public var items: [String]
     public var monthlyBudget: Money?
 
@@ -72,7 +73,7 @@ public struct ProjectRollup: Sendable {
             }
             for node in nodes where node.cost != 0 {
                 let key = Self.itemKey(account: account.id, nodeID: node.id)
-                let assigned = projects.first { $0.items.contains(key) }
+                let assigned = projects.first { $0.items.contains(key) } ?? projects.first { $0.items.contains(account.id.uuidString) }
                 let matched = assigned ?? projects.first { $0.matches(node.name) }
                 items.append(Item(key: key, account: account, node: node, projectID: matched?.id, isAssigned: assigned != nil))
             }

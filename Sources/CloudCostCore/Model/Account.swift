@@ -15,6 +15,11 @@ public struct Account: Codable, Sendable, Identifiable, Hashable {
     /// Currency of `monthlyBudget`; nil means the account's own billing currency.
     public var budgetCurrency: String?
     public var isEnabled: Bool
+    /// Left out of the totals across accounts (Overview, menu bar) while still
+    /// refreshed and shown on its own; nil counts it.
+    public var isExcludedFromTotals: Bool?
+
+    public var countsInTotals: Bool { isExcludedFromTotals != true }
 
     public init(
         id: UUID = UUID(),

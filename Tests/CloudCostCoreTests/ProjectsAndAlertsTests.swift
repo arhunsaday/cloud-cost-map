@@ -42,6 +42,18 @@ private func report(_ account: Account, _ projects: [(id: String, name: String, 
         #expect(rollup.items(in: "other").first?.isAssigned == true)
     }
 
+    @Test func wholeAccountWinsOverKeywordsButNotOverItsAssignedProjects() {
+        let blogItem = ProjectRollup.itemKey(account: railway.id, nodeID: "proj/p2")
+        let rollup = ProjectRollup(projects: [SideProject(id: "saas", name: "SaaS", items: [railway.id.uuidString]),
+                                              SideProject(id: "blog", name: "Blog", items: [blogItem])],
+                                   reports: entries())
+        // Railway's SaaS API 7 by account; scraper 4 by hand to Blog; Vercel saas-web 10 by keyword.
+        #expect(rollup.cost(of: "saas") == 17)
+        #expect(rollup.cost(of: "blog") == 7)
+        #expect(rollup.items(in: "saas").contains { $0.node.name == "SaaS API" && $0.isAssigned })
+        #expect(rollup.cost(of: ProjectRollup.unassigned) == 0)
+    }
+
     @Test func keywordsAreWholeWords() {
         #expect(SideProject(name: "api").matches("saas-api"))
         #expect(!SideProject(name: "api").matches("rapid"))
