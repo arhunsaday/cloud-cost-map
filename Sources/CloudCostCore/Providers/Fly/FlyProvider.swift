@@ -7,11 +7,13 @@ public struct FlyProvider: CloudProvider {
     let client: RESTClient
 
     public init(account: Account, credentials: CredentialStore) throws {
-        let token = try credentials.required("token", "Access token", for: account)
+        // Like flyctl, send `fly tokens create` tokens ("FlyV1 fm2_…") without their scheme.
+        let token = try credentials.required("token", "Access token", for: account).replacing(/^(FlyV1|Bearer)\s+/, with: "")
         self.account = account
         let organization = account.setting("organization") ?? "personal"
         let slug = organization.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? organization
-        client = RESTClient(baseURL: URL(string: "https://api.fly.io/api/v1/organizations/\(slug)/billing")!,
+        // Billing is served by fly.io itself; api.fly.io answers 404 for it.
+        client = RESTClient(baseURL: URL(string: "https://fly.io/api/v1/organizations/\(slug)/billing")!,
                             headers: ["Authorization": "Bearer \(token)"])
     }
 
@@ -53,7 +55,7 @@ public struct FlyProvider: CloudProvider {
         do {
             return try await client.response(path, query: query)
         } catch ProviderError.http(status: 404, _) {
-            throw ProviderError.http(status: 404, message: "This token can't read the organization's billing. Check the organization slug, or use the output of fly auth token.")
+            throw ProviderError.http(status: 404, message: "This token can't read the organization's billing. Check the organization slug, or create a token with fly tokens create org.")
         }
     }
 }
