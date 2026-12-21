@@ -1,16 +1,21 @@
 import CloudCostCore
 import SwiftUI
 
-/// The value chosen in Settings → Menu Bar, next to the icon.
+/// The value chosen in Settings → Menu Bar, after the chosen icon.
 struct MenuBarLabel: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        let symbol = model.preferences.menuBarIcon.symbol
         if let text = model.menuBarText(model.preferences.menuBarValue, scope: model.menuBarScope) {
-            Label(text, systemImage: "chart.pie.fill")
-                .labelStyle(.titleAndIcon)
+            // One Text, so the symbol sits on the text's baseline; a Label centers it in its own slot.
+            if let symbol {
+                Text("\(Image(systemName: symbol)) \(text)")
+            } else {
+                Text(text)
+            }
         } else {
-            Image(systemName: "chart.pie.fill")
+            Image(systemName: symbol ?? MenuBarIcon.pie.symbol!)
         }
     }
 }

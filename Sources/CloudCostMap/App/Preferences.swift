@@ -32,6 +32,35 @@ enum MenuBarValue: String, CaseIterable, Identifiable {
     }
 }
 
+/// The symbol before the menu bar value.
+enum MenuBarIcon: String, CaseIterable, Identifiable {
+    case pie, bars, gauge, cloud, card, banknote, none
+
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .pie: "Pie chart"
+        case .bars: "Bar chart"
+        case .gauge: "Gauge"
+        case .cloud: "Cloud"
+        case .card: "Card"
+        case .banknote: "Banknote"
+        case .none: "None"
+        }
+    }
+    var symbol: String? {
+        switch self {
+        case .pie: "chart.pie.fill"
+        case .bars: "chart.bar.fill"
+        case .gauge: "gauge.with.needle"
+        case .cloud: "cloud.fill"
+        case .card: "creditcard"
+        case .banknote: "banknote"
+        case .none: nil
+        }
+    }
+}
+
 /// User settings, persisted in UserDefaults as they change.
 @MainActor @Observable
 final class Preferences {
@@ -51,6 +80,7 @@ final class Preferences {
     var displayCurrency: String { didSet { defaults.set(displayCurrency, forKey: "displayCurrency") } }
     /// Days of recent spend the forecast follows; 0 uses the whole month so far.
     var forecastPaceDays: Int { didSet { defaults.set(forecastPaceDays, forKey: "forecastPaceDays") } }
+    var menuBarIcon: MenuBarIcon { didSet { defaults.set(menuBarIcon.rawValue, forKey: "menuBarIcon") } }
     var menuBarValue: MenuBarValue { didSet { defaults.set(menuBarValue.rawValue, forKey: "menuBarValue") } }
     /// What the menu bar value covers: "all", "account:<uuid>" or "project:<id>".
     var menuBarScope: String { didSet { defaults.set(menuBarScope, forKey: "menuBarScope") } }
@@ -66,7 +96,7 @@ final class Preferences {
             "monthsToLoad": 6, "refreshIntervalHours": 6, "showsMenuBarExtra": true, "sunburstRings": 3,
             "chartStyle": ChartStyle.sunburst.rawValue, "viewID": CostView.environment,
             "displayCurrency": Locale.current.currency?.identifier ?? "USD", "forecastPaceDays": 7,
-            "menuBarValue": MenuBarValue.monthToDate.rawValue, "menuBarScope": "all",
+            "menuBarIcon": MenuBarIcon.pie.rawValue, "menuBarValue": MenuBarValue.monthToDate.rawValue, "menuBarScope": "all",
         ])
         monthsToLoad = defaults.integer(forKey: "monthsToLoad")
         refreshIntervalHours = defaults.integer(forKey: "refreshIntervalHours")
@@ -78,6 +108,7 @@ final class Preferences {
             .flatMap { try? JSONDecoder().decode(EnvironmentClassifier.self, from: $0) } ?? .default
         displayCurrency = defaults.string(forKey: "displayCurrency") ?? "USD"
         forecastPaceDays = defaults.integer(forKey: "forecastPaceDays")
+        menuBarIcon = MenuBarIcon(rawValue: defaults.string(forKey: "menuBarIcon") ?? "") ?? .pie
         menuBarValue = MenuBarValue(rawValue: defaults.string(forKey: "menuBarValue") ?? "") ?? .monthToDate
         menuBarScope = defaults.string(forKey: "menuBarScope") ?? "all"
         menuBarListsProjects = defaults.bool(forKey: "menuBarListsProjects")
