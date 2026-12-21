@@ -9,10 +9,6 @@ public struct RailwayProvider: CloudProvider {
     let workspaceID: String?
     let options: FetchOptions
 
-    /// Railway rejects more than 16 concurrent usage queries per client. Staying
-    /// well under it leaves room for several Railway accounts refreshing at once.
-    static let maxConcurrentUsageQueries = 4
-
     public init(account: Account, credentials: CredentialStore, options: FetchOptions) throws {
         let token = try credentials.required("token", "API token", for: account)
         self.account = account
@@ -29,16 +25,20 @@ public struct RailwayProvider: CloudProvider {
         progress("Reading workspaces…")
         let workspaces = try await workspaces()
         progress("Reading usage…")
-        let queries = workspaces.compactMap { $0["id"].string }.flatMap { id in periods.map { (id, $0) } }
-        let usage = try await withThrowingTaskGroup(of: (String, BillingPeriod, [JSONValue]).self) { group in
-            var out: [BillingPeriod: [String: [JSONValue]]] = [:]
-            for (index, (id, period)) in queries.enumerated() {
-                if index >= Self.maxConcurrentUsageQueries, let (done, donePeriod, rows) = try await group.next() {
-                    out[donePeriod, default: [:]][done] = rows
+        // Railway allows 16 metrics queries at once per workspace, and a usage call
+        // runs one per measurement (5), so each workspace reads its months in turn.
+        let usage = try await withThrowingTaskGroup(of: (String, [BillingPeriod: [JSONValue]]).self) { group in
+            for id in workspaces.compactMap({ $0["id"].string }) {
+                group.addTask {
+                    var months: [BillingPeriod: [JSONValue]] = [:]
+                    for period in periods { months[period] = try await self.usage(workspace: id, period: period) }
+                    return (id, months)
                 }
-                group.addTask { (id, period, try await self.usage(workspace: id, period: period)) }
             }
-            for try await (id, period, rows) in group { out[period, default: [:]][id] = rows }
+            var out: [BillingPeriod: [String: [JSONValue]]] = [:]
+            for try await (id, months) in group {
+                for (period, rows) in months { out[period, default: [:]][id] = rows }
+            }
             return out
         }
         let attribution = RailwayAttribution(pricing: options.pricing.railway, environments: options.environments)
